@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>404Seal — Confidential Treasury Envelopes (Zama fhEVM, BSC Testnet)</title>
+<style>body{font-family:system-ui;background:#0b0f14;color:#e8eef4;margin:0;padding:24px;max-width:980px;margin:auto}
+h1{font-size:44px;margin:8px 0}.gold{color:#f0b90b}.card{background:#131a22;border:1px solid #33475c;border-radius:16px;padding:18px;margin:14px 0}
+label{display:block;font-size:13px;color:#9fb3c8;margin-top:10px}input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #33475c;background:#0b0f14;color:#fff;box-sizing:border-box}
+button{background:#f0b90b;color:#111;border:0;padding:12px 18px;border-radius:10px;font-weight:700;margin-top:14px;cursor:pointer}
+button.ghost{background:#1c2733;color:#e8eef4}pre{white-space:pre-wrap;word-break:break-all;background:#070a0e;padding:14px;border-radius:12px;font-size:13px}
+.badge{display:inline-block;background:#1c2733;border:1px solid #f0b90b;color:#f0b90b;padding:4px 10px;border-radius:99px;font-size:12px}</style></head>
+<body><span class="badge">DRY-RUN DEMO · BSC TESTNET 97 · NO FUNDS MOVE</span>
+<h1>404<span class="gold">Seal</span></h1>
+<p>Confidential treasury envelopes for companies &amp; DAOs on the <b>Zama Protocol (fhEVM)</b>. Department budgets, per-transaction caps, remaining runway and supplier invoice amounts stay <b>encrypted cUSDT (euint64 handles)</b>. Spends are approved homomorphically — <code>select(amount ≤ remaining ∧ amount ≤ cap, amount, 0)</code> — so an over-cap request settles a sealed zero instead of reverting and leaking the balance. Auditors get time-boxed, ACL-gated decryption. Addresses &amp; timing stay public for AML/KYT screening.</p>
+
+<div class="card"><h3>1 · Seal a budget envelope</h3>
+<label>Envelope label</label><input id="label" value="Operations">
+<label>Budget (cUSDT, encrypted)</label><input id="budget" type="number" value="50000">
+<label>Per-transaction cap (cUSDT, encrypted)</label><input id="cap" type="number" value="5000">
+<button onclick="seal()">Seal envelope</button></div>
+
+<div class="card"><h3>2 · Request a sealed spend / pay invoice</h3>
+<label>Amount (cUSDT, encrypted client-side)</label><input id="amt" type="number" value="1200">
+<label>Payee address (public)</label><input id="payee" value="0x2222222222222222222222222222222222222222">
+<button onclick="spend()">Request spend (FHE.select)</button>
+<button class="ghost" onclick="spend(9000)">Try over-cap 9,000 → sealed zero</button></div>
+
+<div class="card"><h3>3 · Who sees what?</h3>
+<button onclick="view('public')">Public explorer view</button>
+<button class="ghost" onclick="view('owner')">Owner decrypt (ACL)</button>
+<button class="ghost" onclick="view('auditor')">Auditor decrypt (grant first)</button>
+<button class="ghost" onclick="grant()">Grant auditor 7 days</button>
+<pre id="out">Seal an envelope to begin.</pre></div>
+
+<div class="card"><h3>On-chain design (BSC testnet)</h3><pre>Contract: SealVault is ZamaBscConfig  (@fhevm/solidity, euint64/ebool)
+Token:    cUSDT — ERC-7984 confidential wrapper (registry on BSC testnet)
+ACL:      0x9Adac873Ae2f737AF011f0778305Cff0B220ac36
+Executor: 0x24f6bBCd97E2FE90E43cb9C32B89A9828d8Ece08
+KMS:      0x1F7CAD0c05fDED5F988683AdfDB4F242b310cdcB
+Relayer:  https://relayer.testnet.zama.org  · SDK: @zama-fhe/sdk
+Status:   dry-run model + contract sketch. Deployment needs testnet BNB
+          faucet + deployer signature (see README gates). No fake tx.</pre></div>
+
+<script>
+let env=null,auditorUntil=0,spends=0;
+const h=s=>{let a=0x811c9dc5,b=0x01000193;for(let i=0;i<s.length;i++){a=Math.imul(a^s.charCodeAt(i),0x01000193)>>>0;b=Math.imul(b+s.charCodeAt(i)*(i+7),0x85ebca6b)>>>0}return"0x"+(a.toString(16).padStart(8,"0")+b.toString(16).padStart(8,"0")).repeat(4)};
+const out=o=>document.getElementById("out").textContent=typeof o==="string"?o:JSON.stringify(o,null,2);
+function seal(){const budget=+document.getElementById("budget").value,cap=+document.getElementById("cap").value;
+ if(!(budget>0&&cap>0&&cap<=budget))return out("Error: need 0 < cap ≤ budget");
+ env={label:document.getElementById("label").value,budget,cap,remaining:budget,handle:h("env:"+budget+":"+Date.now())};spends=0;
+ out({sealed:env.label,remainingHandle:env.handle,amount:"encrypted (euint64 handle)",note:"Budget & cap never appear on-chain in plaintext."});}
+function spend(force){if(!env)return out("Seal an envelope first.");
+ const amt=force||+document.getElementById("amt").value,payee=document.getElementById("payee").value;
+ if(!/^0x[0-9a-fA-F]{40}$/.test(payee))return out("Error: payee must be an address");
+ const ok=amt<=env.remaining&&amt<=env.cap,approved=ok?amt:0; // FHE.and + FHE.select
+ env.remaining-=approved;spends++;env.handle=h(env.handle+":"+approved+":"+spends);
+ out({dryRun:true,payee,approvedHandle:h("spend:"+spends+":"+approved),settled:approved===0?"sealed-zero (over cap/remaining — nothing leaked, no revert)":"sealed cUSDT spend (dry-run)",newRemainingHandle:env.handle});}
+function grant(){auditorUntil=Date.now()+7*864e5;out("Auditor ACL granted for 7 days on current handle. Decrypt-only, no spend rights. Revocable / expiring.");}
+function view(who){if(!env)return out("Seal an envelope first.");
+ if(who==="public")return out({vault:"404Seal",chainId:97,envelope:env.label,remainingHandle:env.handle,spends,amount:"encrypted (euint64 handle)",visible:"addresses, timing, handles",hidden:"budget, cap, remaining, invoice amounts"});
+ if(who==="auditor"&&Date.now()>auditorUntil)return out("ACL denied: auditor has no live grant. Click 'Grant auditor 7 days' first.");
+ out({decryptedFor:who,label:env.label,budgetCusdt:env.budget,remainingCusdt:env.remaining,perTxCapCusdt:env.cap,spends});}
+</script></body></html>

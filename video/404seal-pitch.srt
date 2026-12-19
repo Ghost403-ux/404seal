@@ -1,0 +1,23 @@
+1
+00:00:00,000 --> 00:00:14,033
+A company treasury on a public chain is a public spreadsheet. Runway, department budgets, supplier prices, readable by every competitor. 404Seal seals the treasury on BNB Chain with Zama F H E.
+
+2
+00:00:14,033 --> 00:00:26,767
+Each department gets a sealed envelope. Budget, per transaction cap, and remaining balance are encrypted c U S D T, e uint sixty four handles under the Zama Protocol on B S C testnet.
+
+3
+00:00:26,767 --> 00:00:40,633
+A spend request is approved without decrypting anything. F H E checks amount against remaining and cap, then selects the amount, or a sealed zero. No revert, so nobody can probe your balance.
+
+4
+00:00:40,633 --> 00:00:51,967
+Supplier invoices are sealed the same way. Counterparty and due date stay public for screening. The amount stays encrypted, and payment settles straight from the envelope.
+
+5
+00:00:51,967 --> 00:01:05,000
+Compliance still works. Addresses and timing stay public for A M L screening, and auditors receive expiring, revocable decryption rights through the A C L. Read only, never spend rights.
+
+6
+00:01:05,000 --> 00:01:18,833
+404Seal, confidential treasury envelopes built on the Zama Protocol for B N B Chain. Tested dry run today, testnet deployment next. Seal the budget, keep the strategy. Thank you.
